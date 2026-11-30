@@ -213,7 +213,9 @@ async function pullCloudData(){
     const localSales=await all("sales"), saleByCloud=new Map(localSales.filter(s=>s.cloud_id).map(s=>[s.cloud_id,s]));
     const itemsBySale=new Map();ir.data.forEach(i=>{const a=itemsBySale.get(i.sale_id)||[];a.push(i);itemsBySale.set(i.sale_id,a);});
     for(const rs of sr.data){
-      const item=(itemsBySale.get(rs.id)||[])[0];if(!item)continue;
+      const saleItems=(itemsBySale.get(rs.id)||[]).map(i=>{const product=nextProducts.find(p=>p.cloud_id===i.product_id);return {productId:product?.id||0,name:i.product_name||product?.name||"Producto",quantity:Number(i.quantity)||0,unitPrice:Number(i.unit_price)||0,subtotal:Number(i.subtotal)||((Number(i.quantity)||0)*(Number(i.unit_price)||0))};});
+      if(!saleItems.length)continue;
+      const productLabel=saleItems.map(item=>`${item.quantity} × ${item.name}`).join(", ");
       const old=saleByCloud.get(rs.id);
       const paid=Number(rs.paid_amount)||0;
       const payments=currentProfile?.role==="admin"?(paymentBySale.get(rs.id)||[]):(paid>0?[{id:"cloud-summary-"+rs.id,date:(rs.created_at||"").slice(0,10),created:new Date(rs.created_at||Date.now()).getTime(),amount:paid,method:"Abono registrado por administrador"}]:[]);
