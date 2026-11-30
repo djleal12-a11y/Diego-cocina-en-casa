@@ -2,6 +2,7 @@
 let financeIngredients = [];
 let financeRecipes = [];
 let financeCosts = [];
+let financeExpenses = [];
 let financeDraftItems = [];
 
 const finMoney = value => money(Number(value)||0);
@@ -27,7 +28,7 @@ async function renderFinance(){
   try{
     const [remoteSales, saleItems, expenses, ingredients, recipes, costs] = await Promise.all([
       financeQuery("sales","id,total,sale_date,voided_at"),
-      financeQuery("sale_items","sale_id,subtotal,total_cost_snapshot,cost_method_snapshot"),
+      financeQuery("sale_items","sale_id,product_id,product_name,quantity,unit_price,subtotal,total_cost_snapshot,cost_method_snapshot"),
       financeQuery("general_expenses","expense_date,amount,category"),
       financeQuery("ingredients","id,name,purchase_unit,base_unit,purchase_quantity,base_quantity,purchase_price,unit_cost,is_active"),
       financeQuery("product_recipes","id,product_id,name,version,expected_yield,is_active"),
@@ -43,6 +44,7 @@ async function renderFinance(){
     const uncosted=lines.filter(i=>i.total_cost_snapshot===null||i.total_cost_snapshot===undefined).length;
     const cogs=lines.reduce((a,i)=>a+(Number(i.total_cost_snapshot)||0),0);
     const periodExpenses=expenses.filter(e=>(!from||e.expense_date>=from)&&(!to||e.expense_date<=to));
+    financeExpenses=periodExpenses;
     const expenseTotal=periodExpenses.reduce((a,e)=>a+(Number(e.amount)||0),0);
     const complete=uncosted===0;
     const gross=complete?revenue-cogs:null;
@@ -58,10 +60,40 @@ async function renderFinance(){
       (uncosted?'<div class="finance-warning">'+uncosted+' línea(s) de venta todavía no tienen costo registrado. Completa el costeo para ver una ganancia fiable.</div>':'');
     renderFinanceLists();
     populateFinanceSelects();
+    renderProfitability(validSales,lines);
   }catch(err){
     console.error("Finanzas:",err);
     $("financeSummary").innerHTML='<div class="finance-warning">No se pudo cargar la información financiera. '+finText(err.message)+'</div>';
   }
+}
+
+function renderProfitability(validSales,lines){
+  const byProduct=new Map(),bySale=new Map();
+  lines.forEach(line=>{
+    const key=line.product_id||line.product_name||"Producto";
+    const p=byProduct.get(key)||{name:line.product_name||products.find(x=>x.cloud_id===line.product_id)?.name||"Producto",revenue:0,cost:0,missing:0,units:0};
+    p.revenue+=Number(line.subtotal)||0;p.units+=Number(line.quantity)||0;
+    if(line.total_cost_snapshot===null||line.total_cost_snapshot===undefined)p.missing++;
+    else p.cost+=Number(line.total_cost_snapshot)||0;
+    byProduct.set(key,p);
+    const sale=bySale.get(line.sale_id)||{revenue:0,cost:0,missing:0,items:0};
+    sale.revenue+=Number(line.subtotal)||0;sale.items++;
+    if(line.total_cost_snapshot===null||line.total_cost_snapshot===undefined)sale.missing++;
+    else sale.cost+=Number(line.total_cost_snapshot)||0;
+    bySale.set(line.sale_id,sale);
+  });
+  const productsSorted=[...byProduct.values()].sort((a,b)=>b.revenue-a.revenue);
+  $("productProfitability").innerHTML=productsSorted.length?productsSorted.map(p=>{
+    const profit=p.missing?null:p.revenue-p.cost;
+    const margin=profit===null||p.revenue<=0?null:profit/p.revenue*100;
+    return '<div class="row-card"><div><strong>'+finText(p.name)+'</strong><small>'+p.units+' unidad(es) vendidas · '+(p.missing?'Costo pendiente':('Margen '+margin.toFixed(1)+'%'))+'</small></div><strong>'+(profit===null?'Pendiente':finMoney(profit))+'</strong></div>';
+  }).join(""):'<p class="muted">No hay ventas en este período.</p>';
+  const saleRows=[...validSales].sort((a,b)=>String(b.sale_date).localeCompare(String(a.sale_date)));
+  $("saleProfitability").innerHTML=saleRows.length?saleRows.map(s=>{
+    const v=bySale.get(s.id)||{revenue:Number(s.total)||0,cost:0,missing:1,items:0};
+    const profit=v.missing?null:v.revenue-v.cost;
+    return '<div class="row-card"><div><strong>'+finText(s.sale_date)+' · '+v.items+' línea(s)</strong><small>Venta '+finText(String(s.id).slice(0,8))+'</small></div><strong>'+(profit===null?'Costo pendiente':finMoney(profit))+'</strong></div>';
+  }).join(""):'<p class="muted">No hay ventas en este período.</p>';
 }
 
 function renderFinanceLists(){
@@ -83,6 +115,7 @@ function renderFinanceLists(){
     $("ingredientSaveBtn").textContent="Actualizar ingrediente";
   });
 
+  $("expenseList").innerHTML=financeExpenses.length?financeExpenses.slice().sort((a,b)=>String(b.expense_date).localeCompare(String(a.expense_date))).map(e=>'<div class="row-card"><div><strong>'+finText(e.category)+'</strong><small>'+finText(e.expense_date)+' · '+finText(e.description)+'</small></div><strong>'+finMoney(e.amount)+'</strong></div>').join(""):'<p class="muted">No hay gastos registrados en este período.</p>';
   $("recipeList").innerHTML=financeRecipes.filter(r=>r.is_active).length?financeRecipes.filter(r=>r.is_active).map(r=>{
     const p=products.find(x=>x.cloud_id===r.product_id);
     return '<div class="row-card"><div><strong>'+finText(r.name)+' · v'+r.version+'</strong><small>'+finText(p?.name||"Producto")+' · Rendimiento esperado: '+(r.expected_yield||"No definido")+'</small></div><span class="pill available">Activa</span></div>';
