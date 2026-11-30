@@ -213,7 +213,7 @@ begin
   return query select pc.id,pc.product_id,pc.method,pc.unit_cost
     from public.product_costs pc where pc.id=v_id;
 end;
-$;
+$$;
 
 revoke all on function public.set_product_cost(uuid,text,numeric,uuid) from public, anon;
 grant execute on function public.set_product_cost(uuid,text,numeric,uuid) to authenticated;
@@ -277,7 +277,7 @@ begin
   recipe_version:=v_version;
   return next;
 end;
-$;
+$$;
 
 revoke all on function public.save_product_recipe(uuid,text,numeric,text,jsonb) from public, anon;
 grant execute on function public.save_product_recipe(uuid,text,numeric,text,jsonb) to authenticated;
