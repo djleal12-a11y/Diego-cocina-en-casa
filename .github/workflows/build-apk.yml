@@ -6,6 +6,7 @@ on:
     branches:
       - trabajo/sincronizacion-nube
       - feature/anulacion-ventas-admin
+      - feature/ventas-multiproducto
     paths:
       - '.github/workflows/build-apk.yml'
       - 'android-source/**'
@@ -23,6 +24,9 @@ jobs:
           test -f android-source/settings.gradle
           test -f android-source/app/build.gradle
           test -f android-source/app/src/main/assets/www/app.js
+
+      - name: Validar JavaScript de la aplicación
+        run: node --check android-source/app/src/main/assets/www/app.js
 
       - name: Configurar Java
         uses: actions/setup-java@v4
