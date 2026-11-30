@@ -79,7 +79,9 @@
         <label class="wide">Cliente<input id="saleClient" list="clientOptions" placeholder="Nombre del cliente" autocomplete="name"><datalist id="clientOptions"></datalist></label>
         <label class="wide">Producto<select id="saleProduct" required></select></label>
         <label>Cantidad<input id="saleQty" type="number" min="1" step="1" value="1" required></label>
-        <label>Fecha<input id="saleDate" type="date" required></label>
+        <button id="addSaleItem" class="secondary wide" type="button">＋ Agregar producto al pedido</button>
+        <div id="saleCart" class="sale-cart wide"><p class="muted">Todavía no has agregado productos.</p></div>
+        <label class="wide">Fecha<input id="saleDate" type="date" required></label>
         <div class="total-preview wide"><span>Total del pedido</span><strong id="saleTotal">$0</strong></div>
         <label>Abono inicial (COP)<input id="initialPayment" type="number" min="0" step="1" value="0"></label>
         <label>Medio de pago del abono<select id="initialPaymentMethod"><option value="">Sin abono inicial</option><option>Efectivo</option><option>Transferencia con llaves</option><option>Nequi</option><option>Otros medios de pago</option></select></label>
