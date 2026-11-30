@@ -1,12 +1,22 @@
 -- Keep privileged finance implementations outside the exposed API schema.
 begin;
 
-alter function public.set_product_cost(uuid,text,numeric,uuid) set schema private;
-alter function private.set_product_cost(uuid,text,numeric,uuid) rename to set_product_cost_impl;
-alter function public.save_product_recipe(uuid,text,numeric,text,jsonb) set schema private;
-alter function private.save_product_recipe(uuid,text,numeric,text,jsonb) rename to save_product_recipe_impl;
-alter function public.complete_production_batch(uuid,numeric,numeric,text) set schema private;
-alter function private.complete_production_batch(uuid,numeric,numeric,text) rename to complete_production_batch_impl;
+do $$
+begin
+  if to_regprocedure('private.set_product_cost_impl(uuid,text,numeric,uuid)') is null then
+    execute 'alter function public.set_product_cost(uuid,text,numeric,uuid) set schema private';
+    execute 'alter function private.set_product_cost(uuid,text,numeric,uuid) rename to set_product_cost_impl';
+  end if;
+  if to_regprocedure('private.save_product_recipe_impl(uuid,text,numeric,text,jsonb)') is null then
+    execute 'alter function public.save_product_recipe(uuid,text,numeric,text,jsonb) set schema private';
+    execute 'alter function private.save_product_recipe(uuid,text,numeric,text,jsonb) rename to save_product_recipe_impl';
+  end if;
+  if to_regprocedure('private.complete_production_batch_impl(uuid,numeric,numeric,text)') is null then
+    execute 'alter function public.complete_production_batch(uuid,numeric,numeric,text) set schema private';
+    execute 'alter function private.complete_production_batch(uuid,numeric,numeric,text) rename to complete_production_batch_impl';
+  end if;
+end;
+$$;
 
 revoke all on function private.set_product_cost_impl(uuid,text,numeric,uuid) from public, anon;
 revoke all on function private.save_product_recipe_impl(uuid,text,numeric,text,jsonb) from public, anon;
