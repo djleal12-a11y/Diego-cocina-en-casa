@@ -17,3 +17,12 @@
 .sale-history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:#f7f8f5;border-radius:9px;font-size:12px}
 .sale-history-item small{color:var(--muted);font-size:10px}
 .sale-history-item strong{font-size:12px}
+
+.finance-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 0 12px;margin-top:18px}
+.finance-tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--green);border-radius:20px;padding:9px 13px;font-size:11px;font-weight:700}
+.finance-tab.selected{background:var(--green);color:#fff;border-color:var(--green)}
+.finance-panel[hidden]{display:none!important}
+.finance-panel h3{margin:4px 0 12px}
+.finance-panel .section-head{margin:24px 0 12px}
+.finance-kpis{margin-bottom:12px}
+.finance-warning{background:#f7efdf;border:1px solid #eadbb7;color:#795d2b;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
