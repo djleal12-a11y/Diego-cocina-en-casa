@@ -25,6 +25,7 @@ jobs:
           test -f android-source/settings.gradle
           test -f android-source/app/build.gradle
           test -f android-source/app/src/main/assets/www/app.js
+          test -f android-source/app/src/main/assets/www/finance.js
 
       - name: Validar JavaScript de la aplicación
         run: node --check android-source/app/src/main/assets/www/app.js
