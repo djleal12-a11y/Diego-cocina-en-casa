@@ -27,7 +27,7 @@ async function renderFinance(){
   const from=finVal("financeFrom"), to=finVal("financeTo");
   try{
     const [remoteSales, saleItems, expenses, ingredients, recipes, costs] = await Promise.all([
-      financeQuery("sales","id,total,sale_date,voided_at"),
+      financeQuery("sales","id,total,sale_date,voided_at,paid_amount,balance"),
       financeQuery("sale_items","sale_id,product_id,product_name,quantity,unit_price,subtotal,total_cost_snapshot,cost_method_snapshot"),
       financeQuery("general_expenses","expense_date,amount,category"),
       financeQuery("ingredients","id,name,purchase_unit,base_unit,purchase_quantity,base_quantity,purchase_price,unit_cost,is_active"),
@@ -41,6 +41,8 @@ async function renderFinance(){
     const saleIds=new Set(validSales.map(s=>s.id));
     const lines=saleItems.filter(i=>saleIds.has(i.sale_id));
     const revenue=validSales.reduce((a,s)=>a+(Number(s.total)||0),0);
+    const collected=validSales.reduce((a,s)=>a+(Number(s.paid_amount)||0),0);
+    const pending=validSales.reduce((a,s)=>a+(Number(s.balance)||0),0);
     const uncosted=lines.filter(i=>i.total_cost_snapshot===null||i.total_cost_snapshot===undefined).length;
     const cogs=lines.reduce((a,i)=>a+(Number(i.total_cost_snapshot)||0),0);
     const periodExpenses=expenses.filter(e=>(!from||e.expense_date>=from)&&(!to||e.expense_date<=to));
@@ -56,7 +58,9 @@ async function renderFinance(){
       '<article class="stat"><span>Ganancia bruta</span><strong>'+(complete?finMoney(gross):"Pendiente")+'</strong></article>'+
       '<article class="stat"><span>Gastos generales</span><strong>'+finMoney(expenseTotal)+'</strong></article>'+
       '<article class="stat"><span>Resultado neto estimado</span><strong>'+(complete?finMoney(net):"Pendiente")+'</strong></article>'+
-      '<article class="stat"><span>Ventas del período</span><strong>'+validSales.length+'</strong></article></div>'+
+      '<article class="stat"><span>Ventas del período</span><strong>'+validSales.length+'</strong></article>'+
+      '<article class="stat"><span>Cobrado de esas ventas</span><strong>'+finMoney(collected)+'</strong></article>'+
+      '<article class="stat"><span>Pendiente por cobrar</span><strong>'+finMoney(pending)+'</strong></article></div>'+
       (uncosted?'<div class="finance-warning">'+uncosted+' línea(s) de venta todavía no tienen costo registrado. Completa el costeo para ver una ganancia fiable.</div>':'');
     renderFinanceLists();
     populateFinanceSelects();
