@@ -88,7 +88,7 @@ create table if not exists public.product_costs (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id),
   method text not null check (method in ('manual','recipe')),
-  unit_cost numeric(14,2) not null check (unit_cost >= 0),
+  unit_cost numeric(14,4) not null check (unit_cost >= 0),
   source_recipe_id uuid references public.product_recipes(id),
   effective_at timestamptz not null default now(),
   is_active boolean not null default true,
@@ -164,6 +164,60 @@ end $$;
 
 revoke all on function private.capture_ingredient_price() from public, anon, authenticated;
 
+-- Admin-controlled active costing method and immutable cost history.
+create or replace function public.set_product_cost(
+  p_product_id uuid,
+  p_method text,
+  p_unit_cost numeric,
+  p_source_recipe_id uuid default null
+)
+returns table(cost_id uuid, product_id uuid, method text, unit_cost numeric)
+language plpgsql
+security definer
+set search_path = public, private
+as $
+declare
+  v_uid uuid := auth.uid();
+  v_recipe_product uuid;
+  v_id uuid;
+begin
+  if v_uid is null or not private.is_admin() then
+    raise exception 'Solo el administrador puede modificar los costos.';
+  end if;
+  if p_method not in ('manual','recipe') then raise exception 'Método de costeo inválido.'; end if;
+  if p_unit_cost is null or p_unit_cost < 0 then raise exception 'El costo debe ser cero o mayor.'; end if;
+  if not exists(select 1 from public.products where id=p_product_id) then
+    raise exception 'Producto no encontrado.';
+  end if;
+  if p_method='manual' and p_source_recipe_id is not null then
+    raise exception 'El costo manual no debe tener receta asociada.';
+  end if;
+  if p_method='recipe' then
+    select product_id into v_recipe_product
+      from public.product_recipes
+     where id=p_source_recipe_id and is_active;
+    if v_recipe_product is distinct from p_product_id then
+      raise exception 'Selecciona una receta activa del producto elegido.';
+    end if;
+    if p_unit_cost=0 and exists(select 1 from public.products where id=p_product_id and stock>0) then
+      raise exception 'Define un costo inicial para las existencias actuales.';
+    end if;
+  end if;
+
+  update public.product_costs set is_active=false
+   where product_id=p_product_id and is_active;
+  insert into public.product_costs(product_id,method,unit_cost,source_recipe_id,is_active,created_by)
+  values(p_product_id,p_method,p_unit_cost,p_source_recipe_id,true,v_uid)
+  returning id into v_id;
+
+  return query select pc.id,pc.product_id,pc.method,pc.unit_cost
+    from public.product_costs pc where pc.id=v_id;
+end;
+$;
+
+revoke all on function public.set_product_cost(uuid,text,numeric,uuid) from public, anon;
+grant execute on function public.set_product_cost(uuid,text,numeric,uuid) to authenticated;
+
 -- Record production using actual yield. Ingredient costs are snapshotted at completion.
 create or replace function public.complete_production_batch(
   p_recipe_id uuid,
@@ -192,8 +246,8 @@ begin
   if v_uid is null or not private.is_admin() then
     raise exception 'Solo el administrador puede registrar producciones.';
   end if;
-  if p_actual_yield is null or p_actual_yield <= 0 then
-    raise exception 'El rendimiento real debe ser mayor que cero.';
+  if p_actual_yield is null or p_actual_yield <= 0 or p_actual_yield <> trunc(p_actual_yield) then
+    raise exception 'El rendimiento real debe ser un número entero mayor que cero.';
   end if;
   if coalesce(p_additional_direct_cost,0) < 0 then
     raise exception 'El costo directo adicional no puede ser negativo.';
