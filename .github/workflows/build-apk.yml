@@ -7,6 +7,7 @@ on:
       - trabajo/sincronizacion-nube
       - feature/anulacion-ventas-admin
       - feature/ventas-multiproducto
+      - feature/finanzas-costos-recetas
     paths:
       - '.github/workflows/build-apk.yml'
       - 'android-source/**'
