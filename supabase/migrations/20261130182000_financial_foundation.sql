@@ -175,7 +175,7 @@ returns table(cost_id uuid, product_id uuid, method text, unit_cost numeric)
 language plpgsql
 security definer
 set search_path = public, private
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_recipe_product uuid;
@@ -229,7 +229,7 @@ returns table(recipe_id uuid, recipe_version integer)
 language plpgsql
 security definer
 set search_path = public, private
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_version integer;
