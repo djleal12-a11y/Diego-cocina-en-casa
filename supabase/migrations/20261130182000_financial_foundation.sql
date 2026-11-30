@@ -218,6 +218,70 @@ $;
 revoke all on function public.set_product_cost(uuid,text,numeric,uuid) from public, anon;
 grant execute on function public.set_product_cost(uuid,text,numeric,uuid) to authenticated;
 
+create or replace function public.save_product_recipe(
+  p_product_id uuid,
+  p_name text,
+  p_expected_yield numeric,
+  p_notes text,
+  p_items jsonb
+)
+returns table(recipe_id uuid, recipe_version integer)
+language plpgsql
+security definer
+set search_path = public, private
+as $
+declare
+  v_uid uuid := auth.uid();
+  v_version integer;
+  v_recipe_id uuid;
+begin
+  if v_uid is null or not private.is_admin() then
+    raise exception 'Solo el administrador puede administrar recetas.';
+  end if;
+  if not exists(select 1 from public.products where id=p_product_id) then
+    raise exception 'Producto no encontrado.';
+  end if;
+  if nullif(trim(p_name),'') is null then raise exception 'Escribe el nombre de la receta.'; end if;
+  if p_expected_yield is not null and p_expected_yield<=0 then raise exception 'El rendimiento esperado debe ser mayor que cero.'; end if;
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items)=0 then
+    raise exception 'Agrega al menos un ingrediente.';
+  end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_items) as x(ingredient_id text, quantity_base numeric)
+     where x.ingredient_id is null or x.quantity_base is null or x.quantity_base<=0
+  ) then raise exception 'Revisa los ingredientes y sus cantidades.'; end if;
+  if exists (
+    select x.ingredient_id from jsonb_to_recordset(p_items) as x(ingredient_id text, quantity_base numeric)
+     group by x.ingredient_id having count(*)>1
+  ) then raise exception 'No repitas un ingrediente en la misma receta.'; end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_items) as x(ingredient_id text, quantity_base numeric)
+     left join public.ingredients i on i.id=(x.ingredient_id)::uuid
+     where i.id is null or not i.is_active
+  ) then raise exception 'Uno de los ingredientes no existe o está inactivo.'; end if;
+
+  select coalesce(max(version),0)+1 into v_version
+    from public.product_recipes where product_id=p_product_id;
+  update public.product_recipes set is_active=false
+   where product_id=p_product_id and is_active;
+
+  insert into public.product_recipes(product_id,name,version,expected_yield,notes,is_active,created_by)
+  values(p_product_id,trim(p_name),v_version,p_expected_yield,nullif(trim(p_notes),''),true,v_uid)
+  returning id into v_recipe_id;
+
+  insert into public.recipe_items(recipe_id,ingredient_id,quantity_base,notes)
+  select v_recipe_id,(x.ingredient_id)::uuid,x.quantity_base,nullif(trim(x.notes),'')
+    from jsonb_to_recordset(p_items) as x(ingredient_id text, quantity_base numeric, notes text);
+
+  recipe_id:=v_recipe_id;
+  recipe_version:=v_version;
+  return next;
+end;
+$;
+
+revoke all on function public.save_product_recipe(uuid,text,numeric,text,jsonb) from public, anon;
+grant execute on function public.save_product_recipe(uuid,text,numeric,text,jsonb) to authenticated;
+
 -- Record production using actual yield. Ingredient costs are snapshotted at completion.
 create or replace function public.complete_production_batch(
   p_recipe_id uuid,
