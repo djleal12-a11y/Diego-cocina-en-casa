@@ -75,3 +75,5 @@ jobs:
         with:
           name: Diego-Cocina-en-Casa-APK
           path: android-source/app/build/outputs/apk/debug/app-debug.apk
+
+# Multi-product sales build validation.
