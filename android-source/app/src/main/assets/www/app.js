@@ -44,6 +44,24 @@ function renderHistory(){
  $("historyList").querySelectorAll("[data-payment]").forEach(b=>b.onclick=()=>openPayment(Number(b.dataset.payment)));
  $("historyList").querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>showPayments(Number(b.dataset.detail)));
 }
+function openPayment(id){
+  if(currentProfile?.role!=="admin"){toast("Solo el administrador puede registrar abonos.");return;}
+  const sale=sales.find(item=>item.id===id);
+  if(!sale||sale.voided_at){toast("No se encontró una venta activa para registrar el abono.");return;}
+  const remaining=balance(sale);
+  if(remaining<=0){toast("Esta venta ya está pagada.");return;}
+  $("paymentSaleId").value=String(sale.id);
+  $("paymentDescription").textContent=(sale.client||"Cliente sin nombre")+" · "+sale.product+" · Saldo pendiente: "+money(remaining);
+  $("paymentAmount").value="";
+  $("paymentAmount").min="1";
+  $("paymentAmount").max=String(remaining);
+  $("paymentDate").value=today();
+  $("paymentMethod").value="";
+  const dialog=$("paymentDialog");
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else dialog.setAttribute("open","");
+  $("paymentAmount").focus();
+}
 function populateSelects(){const stock=$("stockProduct"),sale=$("saleProduct"),oldStock=stock.value,oldSale=sale.value;stock.innerHTML='<option value="">Selecciona un producto</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.stock} unidades</option>`).join("");sale.innerHTML='<option value="">Selecciona un producto</option>'+products.filter(p=>p.status==="Disponible"&&p.stock>0).map(p=>`<option value="${p.id}">${esc(p.name)} · ${money(p.price)} · Stock ${p.stock}</option>`).join("");if(products.some(p=>String(p.id)===oldStock))stock.value=oldStock;if(products.some(p=>String(p.id)===oldSale&&p.status==="Disponible"&&p.stock>0))sale.value=oldSale;const names=[...new Set(sales.filter(s=>!s.voided_at).map(s=>s.client).filter(Boolean))];$("clientOptions").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");updateSaleTotal();}
 function updateSaleTotal(){const total=saleCart.reduce((sum,item)=>sum+item.unitPrice*item.quantity,0);$("saleTotal").textContent=money(total);$("initialPayment").max=total||0;}
 function renderSaleCart(){
