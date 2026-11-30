@@ -232,8 +232,13 @@ async function cloudBootstrap(){
   if(realtimeChannel)await supabaseClient.removeChannel(realtimeChannel);
   realtimeChannel=supabaseClient.channel("diego-cocina-shared-data")
     .on("postgres_changes",{event:"*",schema:"public",table:"products"},()=>setTimeout(()=>pullCloudData().catch(e=>console.error(e)),250))
-    .on("postgres_changes",{event:"*",schema:"public",table:"sales"},()=>setTimeout(()=>pullCloudData().catch(e=>console.error(e)),250))
-    .subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:"sales"},()=>setTimeout(()=>pullCloudData().catch(e=>console.error(e)),250));
+  if(currentProfile?.role==="admin"){
+    ["ingredients","ingredient_price_history","product_recipes","recipe_items","product_costs","production_batches","general_expenses"].forEach(table=>{
+      realtimeChannel=realtimeChannel.on("postgres_changes",{event:"*",schema:"public",table},()=>setTimeout(()=>renderFinance().catch(e=>console.error(e)),250));
+    });
+  }
+  realtimeChannel.subscribe();
 }
 async function startAuthenticatedApp(){
   db=await openDB();await refresh();applyRoleUI();
