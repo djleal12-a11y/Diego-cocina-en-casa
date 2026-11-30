@@ -136,6 +136,7 @@
       <div id="financeSummary" class="stack"><p class="muted">Cargando resumen financiero…</p></div>
       <div class="finance-tabs">
         <button type="button" class="finance-tab selected" data-fin-tab="costs">Costos</button>
+        <button type="button" class="finance-tab" data-fin-tab="profitability">Rentabilidad</button>
         <button type="button" class="finance-tab" data-fin-tab="ingredients">Ingredientes</button>
         <button type="button" class="finance-tab" data-fin-tab="recipes">Recetas</button>
         <button type="button" class="finance-tab" data-fin-tab="production">Producción</button>
@@ -151,6 +152,10 @@
           <button class="primary wide" type="submit">Guardar método y costo</button>
         </form>
         <h3 class="section-head">Costos activos</h3><div id="productCostList" class="stack"></div>
+      </section>
+      <section id="finPanel-profitability" class="finance-panel panel" hidden>
+        <h3>Rentabilidad por producto</h3><div id="productProfitability" class="stack"><p class="muted">Selecciona un período para consultar la rentabilidad.</p></div>
+        <h3 class="section-head">Rentabilidad por venta</h3><div id="saleProfitability" class="stack"></div>
       </section>
       <section id="finPanel-ingredients" class="finance-panel panel" hidden>
         <h3>Ingredientes y materias primas</h3><p class="muted">Registra la presentación de compra y su conversión a gramos, mililitros o unidades.</p>
@@ -207,6 +212,7 @@
           <label class="wide">Notas<textarea id="expenseNotes" rows="2"></textarea></label>
           <button class="primary wide" type="submit">Registrar gasto</button>
         </form>
+        <h3 class="section-head">Gastos del período</h3><div id="expenseList" class="stack"></div>
       </section>
     </section>
   </main>
