@@ -127,6 +127,88 @@
       </div>
       <div id="reportResults" class="stack"></div>
     </section>
+    <section id="finance" class="view" hidden>
+      <div class="page-head"><span class="eyebrow">CONTROL DEL NEGOCIO</span><h2>Finanzas</h2><p>Conoce tus costos, ganancias y gastos generales.</p></div>
+      <div class="panel form-grid report-filter">
+        <label>Desde<input id="financeFrom" type="date"></label>
+        <label>Hasta<input id="financeTo" type="date"></label>
+      </div>
+      <div id="financeSummary" class="stack"><p class="muted">Cargando resumen financiero…</p></div>
+      <div class="finance-tabs">
+        <button type="button" class="finance-tab selected" data-fin-tab="costs">Costos</button>
+        <button type="button" class="finance-tab" data-fin-tab="ingredients">Ingredientes</button>
+        <button type="button" class="finance-tab" data-fin-tab="recipes">Recetas</button>
+        <button type="button" class="finance-tab" data-fin-tab="production">Producción</button>
+        <button type="button" class="finance-tab" data-fin-tab="expenses">Gastos</button>
+      </div>
+      <section id="finPanel-costs" class="finance-panel panel">
+        <h3>Costos de productos</h3><p class="muted">Elige un método por producto. Los costos históricos de las ventas no cambiarán.</p>
+        <form id="costForm" class="form-grid">
+          <label class="wide">Producto<select id="costProduct" required></select></label>
+          <label class="wide">Método de costeo<select id="costMethod"><option value="manual">Manual</option><option value="recipe">Por receta</option></select></label>
+          <div id="manualCostFields" class="wide"><label>Costo por unidad (COP)<input id="manualUnitCost" type="number" min="0" step="1" required></label></div>
+          <div id="recipeCostFields" class="wide" hidden><label>Receta activa<select id="costRecipe"></select></label><label>Costo inicial por unidad (si ya tienes existencias)<input id="recipeInitialCost" type="number" min="0" step="0.01" value="0"></label><small class="muted">Al registrar la primera producción, el costo se actualizará con el rendimiento real.</small></div>
+          <button class="primary wide" type="submit">Guardar método y costo</button>
+        </form>
+        <h3 class="section-head">Costos activos</h3><div id="productCostList" class="stack"></div>
+      </section>
+      <section id="finPanel-ingredients" class="finance-panel panel" hidden>
+        <h3>Ingredientes y materias primas</h3><p class="muted">Registra la presentación de compra y su conversión a gramos, mililitros o unidades.</p>
+        <form id="ingredientForm" class="form-grid">
+          <input id="ingredientId" type="hidden">
+          <label class="wide">Nombre<input id="ingredientName" required maxlength="100" placeholder="Harina de trigo"></label>
+          <div class="two-col wide">
+            <label>Unidad de compra<input id="ingredientPurchaseUnit" required placeholder="kg, litro, paquete"></label>
+            <label>Unidad base<input id="ingredientBaseUnit" required placeholder="g, ml, unidad"></label>
+          </div>
+          <div class="two-col wide">
+            <label>Cantidad comprada<input id="ingredientPurchaseQty" type="number" min="0.0001" step="0.0001" required></label>
+            <label>Equivalencia en unidad base<input id="ingredientBaseQty" type="number" min="0.0001" step="0.0001" required></label>
+          </div>
+          <label class="wide">Precio de compra (COP)<input id="ingredientPrice" type="number" min="0" step="1" required></label>
+          <label class="wide">Notas<textarea id="ingredientNotes" rows="2"></textarea></label>
+          <div class="row-actions wide"><button id="ingredientCancelBtn" type="button" class="secondary">Limpiar</button><button id="ingredientSaveBtn" class="primary" type="submit">Guardar ingrediente</button></div>
+        </form>
+        <h3 class="section-head">Ingredientes registrados</h3><div id="ingredientList" class="stack"></div>
+      </section>
+      <section id="finPanel-recipes" class="finance-panel panel" hidden>
+        <h3>Recetas de producción</h3><p class="muted">Crea una versión de receta con cantidades expresadas en las unidades base de cada ingrediente.</p>
+        <form id="recipeForm" class="form-grid">
+          <label class="wide">Producto que se elaborará<select id="recipeProduct" required></select></label>
+          <label class="wide">Nombre de la receta<input id="recipeName" required maxlength="100" placeholder="Torta de auyama"></label>
+          <label class="wide">Rendimiento esperado (referencia)<input id="recipeExpectedYield" type="number" min="0.001" step="0.001" placeholder="Opcional"></label>
+          <div class="wide"><label>Ingrediente<select id="recipeIngredient"></select></label></div>
+          <label class="wide">Cantidad en unidad base<input id="recipeIngredientQty" type="number" min="0.0001" step="0.0001" placeholder="Ej. 500" required></label>
+          <button id="addRecipeIngredient" type="button" class="secondary wide">＋ Agregar ingrediente</button>
+          <div id="recipeDraft" class="stack wide"><p class="muted">Añade los ingredientes que componen esta receta.</p></div>
+          <label class="wide">Notas<textarea id="recipeNotes" rows="2"></textarea></label>
+          <button class="primary wide" type="submit">Guardar receta</button>
+        </form>
+        <h3 class="section-head">Recetas activas</h3><div id="recipeList" class="stack"></div>
+      </section>
+      <section id="finPanel-production" class="finance-panel panel" hidden>
+        <h3>Registrar producción</h3><p class="muted">El costo se calculará con los precios actuales de los ingredientes y las unidades que realmente obtuviste.</p>
+        <form id="productionForm" class="form-grid">
+          <label class="wide">Receta<select id="productionRecipe" required></select></label>
+          <label class="wide">Rendimiento real (unidades obtenidas)<input id="productionActualYield" type="number" min="1" step="1" required></label>
+          <label class="wide">Costos directos adicionales (COP)<input id="productionExtraCost" type="number" min="0" step="1" value="0"></label>
+          <label class="wide">Notas<textarea id="productionNotes" rows="2"></textarea></label>
+          <button class="primary wide" type="submit">Registrar producción y sumar inventario</button>
+        </form>
+      </section>
+      <section id="finPanel-expenses" class="finance-panel panel" hidden>
+        <h3>Gastos generales</h3><p class="muted">Se registran por separado y se descuentan después de la ganancia bruta.</p>
+        <form id="expenseForm" class="form-grid">
+          <label class="wide">Fecha<input id="expenseDate" type="date" required></label>
+          <label class="wide">Categoría<select id="expenseCategory" required><option value="">Selecciona categoría</option><option>Transporte y domicilios</option><option>Gas y electricidad</option><option>Publicidad</option><option>Internet y telefonía</option><option>Utensilios y mantenimiento</option><option>Otros gastos</option></select></label>
+          <label class="wide">Descripción<input id="expenseDescription" required maxlength="160" placeholder="Ej. Recarga de gas"></label>
+          <label class="wide">Valor (COP)<input id="expenseAmount" type="number" min="1" step="1" required></label>
+          <label class="wide">Medio de pago<select id="expenseMethod"><option value="">No especificado</option><option>Efectivo</option><option>Transferencia con llaves</option><option>Nequi</option><option>Otros medios de pago</option></select></label>
+          <label class="wide">Notas<textarea id="expenseNotes" rows="2"></textarea></label>
+          <button class="primary wide" type="submit">Registrar gasto</button>
+        </form>
+      </section>
+    </section>
   </main>
   </div>
 
@@ -136,6 +218,7 @@
     <button class="nav-item" data-view="sales"><span>＋</span>Ventas</button>
     <button class="nav-item" data-view="inventory"><span>▤</span>Stock</button>
     <button class="nav-item" data-view="clients"><span>♙</span>Clientes</button>
+    <button class="nav-item" data-view="finance" hidden><span>▤</span>Finanzas</button>
     <button class="nav-item" data-view="settings"><span>⚙</span>Más</button>
   </nav>
 
@@ -167,5 +250,6 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script src="finance.js"></script>
 </body>
 </html>
