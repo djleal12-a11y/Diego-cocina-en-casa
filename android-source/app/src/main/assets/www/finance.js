@@ -90,7 +90,7 @@ function renderProfitability(validSales,lines){
   $("productProfitability").innerHTML=productsSorted.length?productsSorted.map(p=>{
     const profit=p.missing?null:p.revenue-p.cost;
     const margin=profit===null||p.revenue<=0?null:profit/p.revenue*100;
-    return '<div class="row-card"><div><strong>'+finText(p.name)+'</strong><small>'+p.units+' unidad(es) vendidas · '+(p.missing?'Costo pendiente':('Margen '+margin.toFixed(1)+'%'))+'</small></div><strong>'+(profit===null?'Pendiente':finMoney(profit))+'</strong></div>';
+    return '<div class="row-card"><div><strong>'+finText(p.name)+'</strong><small>'+p.units+' unidad(es) vendidas · '+(p.missing?'Costo pendiente':(margin===null?'Sin margen':('Margen '+margin.toFixed(1)+'%')))+'</small></div><strong>'+(profit===null?'Pendiente':finMoney(profit))+'</strong></div>';
   }).join(""):'<p class="muted">No hay ventas en este período.</p>';
   const saleRows=[...validSales].sort((a,b)=>String(b.sale_date).localeCompare(String(a.sale_date)));
   $("saleProfitability").innerHTML=saleRows.length?saleRows.map(s=>{
@@ -109,7 +109,7 @@ function renderFinanceLists(){
   }).join(""):'<p class="muted">Todavía no has configurado costos.</p>';
 
   $("ingredientList").innerHTML=financeIngredients.length?financeIngredients.filter(i=>i.is_active).map(i=>
-    '<div class="row-card"><div><strong>'+finText(i.name)+'</strong><small>'+Number(i.purchase_quantity)+' '+finText(i.purchase_unit)+' → '+Number(i.base_quantity)+' '+finText(i.base_unit)+'</small></div><div class="row-actions"><strong>'+finMoney(i.unit_cost)+' / '+finText(i.base_unit)+'</strong><button class="small-btn" data-edit-ingredient="'+i.id+'">Editar</button></div></div>'
+    '<div class="row-card"><div><strong>'+finText(i.name)+'</strong><small>'+Number(i.purchase_quantity)+' '+finText(i.purchase_unit)+' → '+Number(i.base_quantity)+' '+finText(i.base_unit)+'</small></div><div class="row-actions"><strong>'+(new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:4}).format(Number(i.unit_cost)||0))+' COP / '+finText(i.base_unit)+'</strong><button class="small-btn" data-edit-ingredient="'+i.id+'">Editar</button></div></div>'
   ).join(""):'<p class="muted">Agrega el primer ingrediente.</p>';
   $("ingredientList").querySelectorAll("[data-edit-ingredient]").forEach(b=>b.onclick=()=>{
     const i=financeIngredients.find(x=>x.id===b.dataset.editIngredient);if(!i)return;
