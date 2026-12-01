@@ -253,6 +253,22 @@
       <div class="dialog-actions"><button type="button" class="secondary" data-close="paymentDialog">Cancelar</button><button class="primary" type="submit">Guardar abono</button></div>
     </form>
   </dialog>
+  <dialog id="clientDetailDialog">
+    <div class="dialog-form">
+      <div class="dialog-head"><div><span class="eyebrow">CUENTA DEL CLIENTE</span><h2 id="clientDetailTitle">Cliente</h2></div><button type="button" class="close-btn" data-close="clientDetailDialog">×</button></div>
+      <div id="clientDetailContent" class="stack"></div>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="clientDetailDialog">Cerrar</button></div>
+    </div>
+  </dialog>
+  <dialog id="editPaymentDialog">
+    <form id="editPaymentForm" class="dialog-form">
+      <div class="dialog-head"><div><span class="eyebrow">CORRECCIÓN DE PAGO</span><h2>Editar método de pago</h2></div><button type="button" class="close-btn" data-close="editPaymentDialog">×</button></div>
+      <p id="editPaymentDescription" class="muted"></p>
+      <input type="hidden" id="editPaymentId"><input type="hidden" id="editPaymentSaleId">
+      <label>Nuevo método de pago<select id="editPaymentMethod" required><option value="">Selecciona un medio</option><option>Efectivo</option><option>Transferencia con llaves</option><option>Nequi</option><option>Otros medios de pago</option></select></label>
+      <div class="dialog-actions"><button type="button" class="secondary" data-close="editPaymentDialog">Cancelar</button><button class="primary" type="submit">Guardar cambio</button></div>
+    </form>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
