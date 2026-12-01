@@ -32,7 +32,39 @@ function renderDashboard(){
 }
 function renderProducts(){const el=$("productList");el.className="product-grid"+(products.length?"":" empty");el.innerHTML=products.length?products.map(p=>`<article class="product-card"><div class="product-photo" ${p.photo?`style="background-image:url('${p.photo}')"`:""}>${p.photo?"":"Fotografía del producto"}</div><div class="product-body"><h3>${esc(p.name)}</h3><p>${esc(p.description||"Sin descripción")}</p><div class="price">${money(p.price)}</div><div class="card-foot"><span class="pill ${statusClass(p.status)}">${esc(p.status)}</span><button class="small-btn" data-edit="${p.id}">Editar</button></div><div class="card-foot"><small class="muted">${p.stock} unidades</small><button class="small-btn" data-delete="${p.id}">Eliminar</button></div></div></article>`).join(""):"Aún no has agregado productos.";el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(Number(b.dataset.edit)));el.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(Number(b.dataset.delete)));}
 function renderInventory(){$("inventoryList").className="stack"+(products.length?"":" empty");$("inventoryList").innerHTML=products.length?products.map(p=>`<div class="row-card"><div><strong>${esc(p.name)}</strong><small>${esc(p.status)} · ${money(p.price)}</small></div><div class="row-actions"><strong>${p.stock} un.</strong><button class="small-btn" data-add="${p.id}">＋ Stock</button></div></div>`).join(""):"No hay productos en inventario.";$("inventoryList").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{$("stockProduct").value=b.dataset.add;$("stockQty").focus();});}
-function renderClients(){const map=new Map();sales.filter(s=>!s.voided_at).forEach(s=>{const name=(s.client||"").trim();if(!name)return;const v=map.get(name)||{total:0,paid:0,pending:0,count:0};v.total+=Number(s.total)||0;v.paid+=paidAmount(s);v.pending+=balance(s);v.count++;map.set(name,v);});const entries=[...map.entries()].sort((a,b)=>b[1].pending-a[1].pending);$("clientList").className="stack"+(entries.length?"":" empty");$("clientList").innerHTML=entries.length?entries.map(([name,v])=>`<article class="panel"><h3>${esc(name)}</h3><p class="muted">${v.count} pedido(s) · Total comprado: <strong>${money(v.total)}</strong></p><div class="row-card"><span>Abonado</span><strong>${money(v.paid)}</strong></div><div class="row-card"><span>Saldo pendiente</span><strong>${money(v.pending)}</strong></div></article>`).join(""):"Los clientes aparecerán al registrar sus pedidos.";}
+function renderClients(){
+ const map=new Map();
+ sales.filter(s=>!s.voided_at).forEach(s=>{
+  const name=(s.client||"").trim();if(!name)return;
+  const v=map.get(name)||{total:0,pending:0,count:0};
+  v.total+=Number(s.total)||0;v.pending+=balance(s);v.count++;map.set(name,v);
+ });
+ const entries=[...map.entries()].sort((a,b)=>b[1].pending-a[1].pending);
+ $("clientList").className="stack"+(entries.length?"":" empty");
+ $("clientList").innerHTML=entries.length?entries.map(([name,v])=>`<article class="panel client-card"><div class="row-card" style="padding:0;border:0"><div><h3>${esc(name)}</h3><p class="muted">${v.count} pedido(s) · Total comprado: <strong>${money(v.total)}</strong></p></div><strong class="client-balance">${money(v.pending)}</strong></div><small class="muted">Saldo pendiente</small><button type="button" class="secondary full client-open-btn" data-client="${esc(name)}">Ver compras y pagos</button></article>`).join(""):"Los clientes aparecerán al registrar sus pedidos.";
+ $("clientList").querySelectorAll("[data-client]").forEach(b=>b.onclick=()=>openClientDetail(b.dataset.client));
+}
+function openClientDetail(name){
+ const clientSales=sales.filter(s=>!s.voided_at&&(s.client||"").trim()===name).sort((a,b)=>b.created-a.created);
+ const total=clientSales.reduce((sum,s)=>sum+(Number(s.total)||0),0),pending=clientSales.reduce((sum,s)=>sum+balance(s),0);
+ $("clientDetailTitle").textContent=name;
+ $("clientDetailContent").innerHTML=`<div class="stats report-stats"><article class="stat"><span>Total comprado</span><strong>${money(total)}</strong></article><article class="stat"><span>Saldo pendiente</span><strong>${money(pending)}</strong></article></div>`+clientSales.map(s=>{
+  const items=s.items?.length?s.items.map(i=>`<div class="sale-history-item"><span>${i.quantity} × ${esc(i.name)}</span><strong>${money(i.subtotal)}</strong></div>`).join(""):`<div class="sale-history-item"><span>${s.qty} × ${esc(s.product)}</span><strong>${money(s.total)}</strong></div>`;
+  const payments=(s.payments||[]).map(p=>`<div class="client-payment-row"><div><strong>${money(p.amount)}</strong><small>${esc(p.date||"Fecha no disponible")} · ${esc(p.method||"No especificado")}${p.reversed_at?" · REVERSADO":""}</small></div>${currentProfile?.role==="admin"&&p.cloud_id&&!p.reversed_at?`<button type="button" class="small-btn" data-edit-payment="${p.cloud_id}" data-sale-local="${s.id}">Editar método</button>`:""}</div>`).join("");
+  return `<article class="panel client-order"><div class="row-card" style="padding:0;border:0"><div><strong>Pedido · ${esc(s.date)}</strong><small>${esc(s.product)}</small></div><span class="pill ${saleStatus(s)==="Pagado"?"available":saleStatus(s)==="Abonado"?"soon":"soldout"}">${saleStatus(s)}</span></div><div class="sale-history-items">${items}</div><div class="row-card"><span>Valor del pedido</span><strong>${money(s.total)}</strong></div><div class="row-card"><span>Saldo pendiente</span><strong>${money(balance(s))}</strong></div><h4 class="client-subhead">Historial de pagos</h4>${payments||'<p class="muted">Este pedido todavía no tiene abonos registrados.</p>'}</article>`;
+ }).join("");
+ $("clientDetailContent").querySelectorAll("[data-edit-payment]").forEach(b=>b.onclick=()=>openEditPayment(Number(b.dataset.saleLocal),b.dataset.editPayment));
+ const dialog=$("clientDetailDialog");if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
+function openEditPayment(saleLocalId,paymentCloudId){
+ if(currentProfile?.role!=="admin"){toast("Solo el administrador puede modificar pagos.");return;}
+ const sale=sales.find(s=>s.id===saleLocalId),payment=sale?.payments?.find(p=>p.cloud_id===paymentCloudId);
+ if(!sale||!payment||payment.reversed_at){toast("No se encontró un pago activo para editar.");return;}
+ $("editPaymentId").value=paymentCloudId;$("editPaymentMethod").value=PAYMENT_METHODS.includes(payment.method)?payment.method:"";
+ $("editPaymentDescription").textContent=(sale.client||"Cliente")+" · "+money(payment.amount)+" · "+(payment.date||"");
+ $("editPaymentSaleId").value=String(saleLocalId);
+ const dialog=$("editPaymentDialog");if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
 function renderHistory(){
  const q=$("historySearch").value.toLowerCase();
  const list=[...sales].sort((a,b)=>b.created-a.created).filter(s=>(s.client+" "+s.product).toLowerCase().includes(q));
@@ -120,6 +152,19 @@ $("saleForm").addEventListener("submit",async e=>{
  }catch(err){console.error(err);toast(err.message||"No se pudo registrar la venta en la nube.");}
 },true);
 $("paymentForm").addEventListener("submit",async e=>{e.preventDefault();const id=Number($("paymentSaleId").value),s=sales.find(x=>x.id===id),amount=Number($("paymentAmount").value),method=$("paymentMethod").value;if(!s)return;const remaining=balance(s);if(!Number.isInteger(amount)||amount<=0||amount>remaining){toast(`El abono debe ser un valor entero entre $1 y ${money(remaining)}.`);return;}if(!PAYMENT_METHODS.includes(method)){toast("Selecciona un medio de pago válido.");return;}addPaymentToSale(s,amount,method,$("paymentDate").value||today());await put("sales",s);$("paymentDialog").close();await refresh();toast("Abono registrado correctamente.");});
+$("editPaymentForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(currentProfile?.role!=="admin"){toast("Solo el administrador puede modificar pagos.");return;}
+ const paymentId=$("editPaymentId").value,method=$("editPaymentMethod").value,saleId=Number($("editPaymentSaleId").value),sale=sales.find(s=>s.id===saleId);
+ if(!paymentId||!PAYMENT_METHODS.includes(method)||!sale)return;
+ try{
+  const {data,error}=await supabaseClient.rpc("update_payment_method",{p_payment_id:paymentId,p_payment_method:method});
+  if(error)throw error;
+  $("editPaymentDialog").close();$("clientDetailDialog").close();
+  await pullCloudData();openClientDetail(sale.client);
+  toast("Método de pago actualizado. Los reportes conservarán el mismo valor abonado.");
+ }catch(err){console.error(err);toast(err.message||"No se pudo actualizar el método de pago.");}
+});
 function showPayments(id){const s=sales.find(x=>x.id===id);if(!s)return;const lines=s.payments.length?s.payments.map((p,i)=>`${i+1}. ${p.date} · ${p.method} · ${money(p.amount)}${p.reversed_at?" · REVERSADO":""}${p.reversal_reason?` (${p.reversal_reason})`:p.note?` (${p.note})`:""}`).join("\n"):"Esta venta todavía no tiene abonos.";alert(`${s.product} · ${s.client||"Cliente sin nombre"}\nTotal: ${money(s.total)}\nAbonado: ${money(paidAmount(s))}\nSaldo: ${money(balance(s))}\n\n${lines}`);}
 $("historySearch").addEventListener("input",renderHistory);
 function renderReports(){if(!$("reportResults"))return;const from=$("reportFrom").value,to=$("reportTo").value;const inRange=d=>(!from||d>=from)&&(!to||d<=to);const filtered=sales.filter(s=>!s.voided_at&&inRange(s.date||""));const sold=filtered.reduce((a,s)=>a+(Number(s.total)||0),0),outstanding=filtered.reduce((a,s)=>a+balance(s),0);const periodPayments=sales.flatMap(s=>(s.payments||[]).map(p=>({...p,sale:s}))).filter(p=>!p.reversed_at&&!p.sale.voided_at&&inRange(p.date||""));const received=periodPayments.reduce((a,p)=>a+p.amount,0),methods=new Map();periodPayments.forEach(p=>methods.set(p.method,(methods.get(p.method)||0)+p.amount));$("reportResults").innerHTML=`<div class="stats report-stats"><article class="stat"><span>Total vendido</span><strong>${money(sold)}</strong></article><article class="stat"><span>Recaudado en el periodo</span><strong>${money(received)}</strong></article><article class="stat"><span>Saldo pendiente de esas ventas</span><strong>${money(outstanding)}</strong></article><article class="stat"><span>Pedidos registrados</span><strong>${filtered.length}</strong></article></div><div class="panel report-panel"><h3>Recaudo por medio de pago</h3>${PAYMENT_METHODS.map(m=>`<div class="row-card"><span>${m}</span><strong>${money(methods.get(m)||0)}</strong></div>`).join("")}<div class="row-card"><span>Pagos antiguos sin medio especificado</span><strong>${money(methods.get("No especificado")||0)}</strong></div></div>`;}
