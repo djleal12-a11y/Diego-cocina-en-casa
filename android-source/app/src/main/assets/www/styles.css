@@ -26,3 +26,5 @@
 .finance-panel .section-head{margin:24px 0 12px}
 .finance-kpis{margin-bottom:12px}
 .finance-warning{background:#f7efdf;border:1px solid #eadbb7;color:#795d2b;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
+
+.client-card{display:grid;gap:10px}.client-card h3{margin:0}.client-balance{font:600 20px Georgia,serif;color:var(--green)}.client-open-btn{padding:10px}.client-order{margin:0}.client-subhead{font:600 13px system-ui;margin:14px 0 8px}.client-payment-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fafbf9}.client-payment-row strong{font-size:13px}.client-payment-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
