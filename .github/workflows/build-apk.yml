@@ -8,6 +8,7 @@ on:
       - feature/anulacion-ventas-admin
       - feature/ventas-multiproducto
       - feature/finanzas-costos-recetas
+      - feature/clientes-historial-edicion-pagos
     paths:
       - '.github/workflows/build-apk.yml'
       - 'android-source/**'
